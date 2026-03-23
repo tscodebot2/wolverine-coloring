@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wolverine Coloring Game</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f0f23 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(255, 255, 255, 0.03) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1200px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        h1 {
+            font-family: 'Bangers', cursive;
+            font-size: 4rem;
+            color: #fff;
+            text-align: center;
+            margin-bottom: 20px;
+            text-shadow: 
+                0 0 10px #ff0000,
+                0 0 20px #ff0000,
+                0 0 30px #ff0000,
+                3px 3px 0 #8B0000;
+            letter-spacing: 5px;
+            animation: titlePulse 2s ease-in-out infinite;
+        }
+
+        @keyframes titlePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #aaa;
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        .coloring-area {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 500px;
+        }
+
+        #coloringCanvas {
+            max-width: 100%;
+            height: auto;
+            border-radius: 10px;
+            cursor: crosshair;
+            filter: drop-shadow(0 5px 15px rgba(0, 0, 0, 0.3));
+        }
+
+        .controls {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .palette {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .color-btn {
+            width: 50px;
+            height: 50px;
+            border: 3px solid transparent;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .color-btn:hover {
+            transform: scale(1.15);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .color-btn.active {
+            border-color: #fff;
+            box-shadow: 0 0 20px currentColor;
+            transform: scale(1.1);
+        }
+
+        .tools {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .tool-btn {
+            padding: 15px 25px;
+            border: none;
+            border-radius: 12px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .brush-btn {
+            background: linear-gradient(135deg, #4CAF50, #2E7D32);
+            color: white;
+        }
+
+        .eraser-btn {
+            background: linear-gradient(135deg, #607D8B, #455A64);
+            color: white;
+        }
+
+        .fill-btn {
+            background: linear-gradient(135deg, #FF9800, #EF6C00);
+            color: white;
+        }
+
+        .clear-btn {
+            background: linear-gradient(135deg, #f44336, #c62828);
+            color: white;
+        }
+
+        .download-btn {
+            background: linear-gradient(135deg, #2196F3, #0D47A1);
+            color: white;
+        }
+
+        .tool-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+        }
+
+        .tool-btn:active {
+            transform: translateY(0);
+        }
+
+        .tool-btn.active-tool {
+            box-shadow: 0 0 20px currentColor;
+        }
+
+        .brush-size {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .brush-size label {
+            color: #fff;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.2);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #fff;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .color-history {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            min-height: 40px;
+            align-items: center;
+        }
+
+        .history-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+            cursor: pointer;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            transition: transform 0.2s;
+        }
+
+        .history-color:hover {
+            transform: scale(1.2);
+        }
+
+        .info {
+            text-align: center;
+            color: #888;
+            font-size: 0.9rem;
+            margin-top: 10px;
+            line-height: 1.5;
+        }
+
+        .color-code {
+            text-align: center;
+            color: #0f0;
+            font-family: monospace;
+            font-size: 0.9rem;
+            margin-top: 5px;
+            min-height: 20px;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.5rem;
+            }
+            
+            .container {
+                padding: 10px;
+            }
+            
+            .palette {
+                grid-template-columns: repeat(6, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>⚡ WOLVERINE COLORING ⚡</h1>
+    <div class="subtitle">Bring the X-Men Legend to Life!</div>
+    
+    <div class="container">
+        <div class="coloring-area">
+            <canvas id="coloringCanvas" width="600" height="600"></canvas>
+        </div>
+        
+        <div class="controls">
+            <div class="palette" id="palette"></div>
+            
+            <div class="color-code" id="colorCode">#000000</div>
+            
+            <div class="tools">
+                <button class="tool-btn brush-btn" onclick="setTool('brush')" id="brushBtn">🖌️ Brush</button>
+                <button class="tool-btn fill-btn" onclick="setTool('fill')" id="fillBtn">🪣 Fill</button>
+                <button class="tool-btn eraser-btn" onclick="setTool('eraser')" id="eraserBtn">🧹 Eraser</button>
+                <button class="tool-btn clear-btn" onclick="clearCanvas()">🗑️ Clear All</button>
+                <button class="tool-btn download-btn" onclick="downloadImage()">💾 Save Image</button>
+            </div>
+            
+            <div class="brush-size">
+                <label>Brush Size: <span id="sizeValue">5</span>px</label>
+                <input type="range" id="brushSize" min="1" max="30" value="5" oninput="updateBrushSize(this.value)">
+            </div>
+            
+            <div class="color-history" id="colorHistory"></div>
+            
+            <div class="info">
+                <strong>How to play:</strong><br>
+                • Select a color from palette<br>
+                • Click to paint with Brush<br>
+                • Use Fill to color entire region<br>
+                • Eraser to remove color<br>
+                • Save your masterpiece!
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('coloringCanvas');
+        const ctx = canvas.getContext('2d');
+        const palette = document.getElementById('palette');
+        const colorCode = document.getElementById('colorCode');
+        const brushSizeSlider = document.getElementById('brushSize');
+        const sizeValue = document.getElementById('sizeValue');
+        const colorHistory = document.getElementById('colorHistory');
+
+        let currentTool = 'brush';
+        let currentColor = '#FF0000';
+        let isDrawing = false;
+        let lastX = 0;
+        let lastY = 0;
+        let historyColors = [];
+        let coloredPixels = {};
+
+        // Wolverine color palette (classic X-Men suit colors)
+        const colors = [
+            '#000000', // Black (suit)
+            '#FFD700', // Gold/Yellow (accents)
+            '#FF4500', // Orange-Red (classic suit)
+            '#8B0000', // Dark Red
+            '#FF6347', // Tomato
+            '#FF8C00', // Dark Orange
+            '#FFA500', // Orange
+            '#FFFFFF', // White (eyes, teeth)
+            '#A9A9A9', // Dark Gray (metal parts)
+            '#C0C0C0', // Silver/Gray
+            '#808080', // Gray
+            '#4B0082', // Indigo (alternate suit)
+            '#00008B', // Dark Blue
+            '#DC143C', // Crimson
+            '#B22222', // Firebrick
+            '#FFFFFF', // White
+        ];
+
+        // Wolverine SVG path data (simplified outline)
+        const wolverineSVG = `<svg viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg">
+            <!-- Head -->
+            <path d="M300 80 C 340 80, 370 110, 370 150 C 370 190, 340 220, 300 220 C 260 220, 230 190, 230 150 C 230 110, 260 80, 300 80 Z" fill="white" stroke="black" stroke-width="3"/>
+            
+            <!-- Mask/Ears -->
+            <path d="M230 140 L 200 120 L 190 160 L 220 180 Z" fill="white" stroke="black" stroke-width="3"/>
+            <path d="M370 140 L 400 120 L 410 160 L 380 180 Z" fill="white" stroke="black" stroke-width="3"/>
+            
+            <!-- Mask eyes -->
+            <ellipse cx="260" cy="160" rx="20" ry="12" fill="black" stroke="black" stroke-width="2"/>
+            <ellipse cx="340" cy="160" rx="20" ry="12" fill="black" stroke="black" stroke-width="2"/>
+            
+            <!-- Mouth/Nose -->
+            <path d="M280 200 L 300 210 L 320 200" fill="none" stroke="black" stroke-width="3"/>
+            <path d="M300 210 L 300 190" fill="none" stroke="black" stroke-width="2"/>
+            
+            <!-- Neck -->
+            <rect x="270" y="220" width="60" height="40" fill="white" stroke="black" stroke-width="3"/>
+            
+            <!-- Shoulders/Upper Body -->
+            <path d="M150 260 L 200 250 L 250 240 L 300 235 L 350 240 L 400 250 L 450 260 L 440 320 L 420 400 L 380 450 L 300 460 L 220 450 L 180 320 Z" fill="white" stroke="black" stroke-width="3"/>
+            
+            <!-- Chest muscles -->
+            <path d="M250 280 L 300 270 L 350 280 L 340 340 L 300 350 L 260 340 Z" fill="white" stroke="black" stroke-width="2"/>
+            <path d="M260 300 L 300 290 L 340 300 L 335 340 L 300 350 L 265 340 Z" fill="white" stroke="black" stroke-width="2"/>
+            
+            <!-- Left Arm -->
+            <path d="M150 260 L 100 270 L 60 300 L 40 350 L 30 400 L 40 450 L 70 500 L 120 520 L 160 500 L 180 450 L 190 400 L 180 350 L 190 300 L 170 280 Z" fill="white" stroke="black" stroke-width="3"/>
+            
+            <!-- Right Arm -->
+            <path d="M450 260 L 500 270 L 540 300 L 560 350 L 570 400 L 560 450 L 530 500 L 480 520 L 440 500 L 420 450 L 410 400 L 420 350 L 410 300 L 430 280 Z" fill="white" stroke="black" stroke-width="3"/>
+            
+            <!-- Claws (Left hand) -->
+            <path d="M40 450 L 20 440 L 10 430 L 30 440 L 40 450" fill="white" stroke="black" stroke-width="2"/>
+            <path d="M30 480 L 10 470 L 0 460 L 20 470 L 30 480" fill="white" stroke="black" stroke-width="2"/>
+            <path d="M50 510 L 30 500 L 20 490 L 40 500 L 50 510" fill="white" stroke="black" stroke-width="2"/>
+            
+            <!-- Claws (Right hand) -->
+            <path d="M560 450 L 580 440 L 590 430 L 570 440 L 560 450" fill="white" stroke="black" stroke-width="2"/>
+            <path d="M570 480 L 590 470 L 600 460 L 580 470 L 570 480" fill="white" stroke="black" stroke-width="2"/>
+            <path d="M550 510 L 570 500 L 580 490 L 560 500 L 550 510" fill="white" stroke="black" stroke-width="2"/>
+            
+            <!-- Waist/Belt area -->
+            <path d="M220 450 L 300 460 L 380 450 L 390 500 L 350 520 L 300 525 L 250 520 L 210 500 Z" fill="white" stroke="black" stroke-width="3"/>
+            
+            <!-- Legs start -->
+            <path d="M220 520 L 200 550 L 180 600 L 150 650 L 140 700 L 160 750 L 200 770 L 230 750 L 240 700 L 250 650 L 240 600 L 220 570 Z" fill="white" stroke="black" stroke-width="3"/>
+            <path d="M380 520 L 400 550 L 420 600 L 450 650 L 460 700 L 440 750 L 400 770 L 370 750 L 360 700 L 350 650 L 360 600 L 380 570 Z" fill="white" stroke="black" stroke-width="3"/>
+            
+            <!-- Boots -->
+            <path d="M140 700 L 120 710 L 100 720 L 110 750 L 160 760 L 190 740 L 200 710 L 180 700 Z" fill="white" stroke="black" stroke-width="2"/>
+            <path d="M460 700 L 480 710 L 500 720 L 490 750 L 440 760 L 410 740 L 400 710 L 420 700 Z" fill="white" stroke="black" stroke-width="2"/>
+            
+            <!-- Additional details - straps -->
+            <path d="M220 350 L 380 350 L 385 380 L 215 380 Z" fill="white" stroke="black" stroke-width="2"/>
+            <path d="M230 370 L 370 370 L 372 400 L 228 400 Z" fill="white" stroke="black" stroke-width="2"/>
+        </svg>`;
+
+        // Initialize
+        function init() {
+            createPalette();
+            drawWolverine();
+            setupEventListeners();
+            setTool('brush');
+        }
+
+        // Create color palette
+        function createPalette() {
+            palette.innerHTML = '';
+            colors.forEach(color => {
+                const btn = document.createElement('div');
+                btn.className = 'color-btn';
+                btn.style.backgroundColor = color;
+                btn.onclick = () => selectColor(color, btn);
+                palette.appendChild(btn);
+            });
+            // Select first color by default
+            selectColor(colors[0], palette.children[0]);
+        }
+
+        // Select color
+        function selectColor(color, btn) {
+            currentColor = color;
+            document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            colorCode.textContent = color.toUpperCase();
+            
+            // Add to history
+            if (!historyColors.includes(color)) {
+                historyColors.unshift(color);
+                if (historyColors.length > 8) historyColors.pop();
+                updateColorHistory();
+            }
+        }
+
+        // Update color history display
+        function updateColorHistory() {
+            colorHistory.innerHTML = '';
+            historyColors.forEach(color => {
+                const div = document.createElement('div');
+                div.className = 'history-color';
+                div.style.backgroundColor = color;
+                div.onclick = () => selectColor(color, null);
+                colorHistory.appendChild(div);
+            });
+        }
+
+        // Draw Wolverine outline
+        function drawWolverine() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Create white background
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Create SVG image
+            const img = new Image();
+            const svgBlob = new Blob([wolverineSVG], { type: 'image/svg+xml' });
+            const url = URL.createObjectURL(svgBlob);
+            
+            img.onload = function() {
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                URL.revokeObjectURL(url);
+            };
+            img.src = url;
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            canvas.addEventListener('mousedown', startDrawing);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', stopDrawing);
+            canvas.addEventListener('mouseout', stopDrawing);
+            
+            // Touch events for mobile
+            canvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                const touch = e.touches[0];
+                const rect = canvas.getBoundingClientRect();
+                startDrawing({
+                    offsetX: touch.clientX - rect.left,
+                    offsetY: touch.clientY - rect.top
+                });
+            });
+            
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                const touch = e.touches[0];
+                const rect = canvas.getBoundingClientRect();
+                draw({
+                    offsetX: touch.clientX - rect.left,
+                    offsetY: touch.clientY - rect.top
+                });
+            });
+            
+            canvas.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                stopDrawing();
+            });
+        }
+
+        function startDrawing(e) {
+            isDrawing = true;
+            [lastX, lastY] = [e.offsetX, e.offsetY];
+            
+            if (currentTool === 'fill') {
+                floodFill(Math.floor(e.offsetX), Math.floor(e.offsetY), currentColor);
+            }
+        }
+
+        function draw(e) {
+            if (!isDrawing || currentTool !== 'brush') return;
+            
+            ctx.strokeStyle = currentColor;
+            ctx.lineWidth = brushSizeSlider.value;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            
+            ctx.beginPath();
+            ctx.moveTo(lastX, lastY);
+            ctx.lineTo(e.offsetX, e.offsetY);
+            ctx.stroke();
+            
+            [lastX, lastY] = [e.offsetX, e.offsetY];
+        }
+
+        function stopDrawing() {
+            isDrawing = false;
+        }
+
+        // Set current tool
+        function setTool(tool) {
+            currentTool = tool;
+            document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active-tool'));
+            document.getElementById(tool + 'Btn').classList.add('active-tool');
+        }
+
+        // Update brush size
+        function updateBrushSize(value) {
+            sizeValue.textContent = value;
+        }
+
+        // Flood fill algorithm
+        function floodFill(startX, startY, fillColor) {
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const data = imageData.data;
+            
+            const startPos = (startY * canvas.width + startX) * 4;
+            const startR = data[startPos];
+            const startG = data[startPos + 1];
+            const startB = data[startPos + 2];
+            const startA = data[startPos + 3];
+            
+            // Don't fill if clicking on same color
+            const fillRGB = hexToRgb(fillColor);
+            if (startR === fillRGB.r && startG === fillRGB.g && startB === fillRGB.b && startA === 255) return;
+            
+            const stack = [[startX, startY]];
+            const visited = new Set();
+            
+            while (stack.length > 0) {
+                const [x, y] = stack.pop();
+                const key = `${x},${y}`;
+                
+                if (x < 0 || x >= canvas.width || y < 0 || y >= canvas.height) continue;
+                if (visited.has(key)) continue;
+                
+                const pos = (y * canvas.width + x) * 4;
+                const r = data[pos];
+                const g = data[pos + 1];
+                const b = data[pos + 2];
+                const a = data[pos + 3];
+                
+                // Check if this pixel matches start color (with tolerance)
+                if (Math.abs(r - startR) > 30 || Math.abs(g - startG) > 30 || Math.abs(b - startB) > 30 || Math.abs(a - startA) > 30) {
+                    continue;
+                }
+                
+                visited.add(key);
+                
+                // Color this pixel
+                data[pos] = fillRGB.r;
+                data[pos + 1] = fillRGB.g;
+                data[pos + 2] = fillRGB.b;
+                data[pos + 3] = 255;
+                
+                // Add neighbors
+                stack.push([x + 1, y]);
+                stack.push([x - 1, y]);
+                stack.push([x, y + 1]);
+                stack.push([x, y - 1]);
+            }
+            
+            ctx.putImageData(imageData, 0, 0);
+        }
+
+        // Clear canvas
+        function clearCanvas() {
+            if (confirm('Clear entire canvas? This cannot be undone.')) {
+                drawWolverine();
+            }
+        }
+
+        // Download image
+        function downloadImage() {
+            const link = document.createElement('a');
+            link.download = 'wolverine-coloring.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        // Helper: Hex to RGB
+        function hexToRgb(hex) {
+            const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? {
+                r: parseInt(result[1], 16),
+                g: parseInt(result[2], 16),
+                b: parseInt(result[3], 16)
+            } : { r: 0, g: 0, b: 0 };
+        }
+
+        // Start
+        init();
+    </script>
+</body>
+</html>
